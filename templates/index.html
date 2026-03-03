@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Chatbot — Varsha</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <main class="chat-app">
+    <header class="chat-header">
+      <h1>Varsha's AI Chatbot</h1>
+      <p class="sub">Ask anything — powered by OpenAI</p>
+    </header>
+
+    <section id="chat-window" class="chat-window">
+      <!-- messages will be injected here -->
+    </section>
+
+    <form id="chat-form" class="chat-form">
+      <input id="message-input" type="text" placeholder="Type your message..." autocomplete="off" required />
+      <button type="submit">Send</button>
+      <button type="button" id="clear-btn" class="btn-clear">Clear</button>
+    </form>
+  </main>
+
+  <script>
+    const form = document.getElementById('chat-form');
+    const input = document.getElementById('message-input');
+    const chatWindow = document.getElementById('chat-window');
+    const clearBtn = document.getElementById('clear-btn');
+
+    function addMessage(role, text) {
+      const el = document.createElement('div');
+      el.className = 'message ' + role;
+      el.innerHTML = `<div class="message-content"><span>${text}</span></div>`;
+      chatWindow.appendChild(el);
+      chatWindow.scrollTop = chatWindow.scrollHeight;
+    }
+
+    async function sendMessage(message) {
+      addMessage('user', message);
+      input.value = '';
+
+      try {
+        const res = await fetch('/chat', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ message })
+        });
+
+        const data = await res.json();
+        if (res.ok) {
+          addMessage('assistant', data.message);
+        } else {
+          addMessage('assistant', 'Error: ' + (data.error || 'Unknown error'));
+        }
+      } catch (err) {
+        addMessage('assistant', 'Network error — check server.');
+      }
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const value = input.value.trim();
+      if (!value) return;
+      sendMessage(value);
+    });
+
+    clearBtn.addEventListener('click', async () => {
+      await fetch('/clear', { method: 'POST' });
+      chatWindow.innerHTML = '';
+    });
+  </script>
+</body>
+</html>
